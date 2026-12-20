@@ -152,7 +152,7 @@ footer.foot b{font-weight:600;color:var(--ink)}
     <div class="cards">
       <div class="card"><b>소재</b><span>무광 알루미늄, 강화유리, 폴리카보네이트, 스테인리스 받침</span></div>
       <div class="card"><b>색상</b><span><i class="sw" style="background:#ece6de"></i>웜 화이트 <i class="sw" style="background:#2b2e33"></i>그래파이트 <i class="sw" style="background:#1fb6ff"></i>일렉트릭 블루</span></div>
-      <div class="card"><b>센서 · 디스플레이</b><span>센서는 검은 반투명 패널 안에, 검사 진행과 결과는 상단 디스플레이에 표시합니다.</span></div>
+      <div class="card"><b>센서 · 디스플레이</b><span>센서는 검은 반투명 패널 안에, 검사 진행과 결과는 상단 디스플레이에, 감독관 조작은 오른쪽 기둥의 태블릿에서 합니다.</span></div>
       <div class="card"><b>모듈형 받침</b><span>이동과 설치가 쉬운 스테인리스 받침대. 전원은 케이블 한 줄.</span></div>
     </div>
   </section>
@@ -162,7 +162,7 @@ footer.foot b{font-weight:600;color:var(--ink)}
     <p class="sub">스크롤하면 하우징이 분리되고, 부품 하나하나가 드러납니다.</p>
     <div class="chips">
       <span class="chip cap">외부 하우징</span><span class="chip cap">광학 센서 모듈</span><span class="chip cap">무선 신호 감지 모듈</span><span class="chip cap">LED 상태 표시등</span>
-      <span class="chip cap">메인 컨트롤 보드</span><span class="chip cap">전원 공급 장치</span><span class="chip cap">방열 시스템</span><span class="chip cap">관리자용 터치 디스플레이</span>
+      <span class="chip cap">메인 컨트롤 보드</span><span class="chip cap">전원 공급 장치</span><span class="chip cap">방열 시스템</span><span class="chip cap">상태 표시 디스플레이</span><span class="chip cap">관리자 태블릿</span>
     </div>
   </section>
 
@@ -223,7 +223,7 @@ document.querySelectorAll('.tile').forEach(t=>{const b=document.createElement('d
 /* ───────── renderer / scene ───────── */
 const canvas=$('gl');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+let PR=Math.min(devicePixelRatio,1.25);renderer.setPixelRatio(PR);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.NoToneMapping;
 const scene=new THREE.Scene();
@@ -272,7 +272,7 @@ scene.add(skyDome);
 /* ───────── 조명 ───────── */
 const sunL=new THREE.DirectionalLight(0xfff3e4,3.1);
 sunL.position.set(-5,9,7);sunL.castShadow=true;
-sunL.shadow.mapSize.set(2048,2048);
+sunL.shadow.mapSize.set(1024,1024);
 Object.assign(sunL.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:26});
 sunL.shadow.bias=-0.0004;sunL.shadow.normalBias=0.02;sunL.shadow.radius=3;
 scene.add(sunL);
@@ -450,6 +450,37 @@ const dCv=document.createElement('canvas');dCv.width=1536;dCv.height=336;
 const dc=dCv.getContext('2d');
 const dTex=new THREE.CanvasTexture(dCv);dTex.colorSpace=THREE.SRGBColorSpace;dTex.anisotropy=8;
 const sim={stage:'off',z:4.6,x:0,hold:0,type:'normal',ph:0,scanP:0,started:false,total:0,pass:0,alert:0,id:0,A:0,target:{opt:0,rf:0}};
+
+const tCv=document.createElement('canvas');tCv.width=1024;tCv.height=760;
+const tc=tCv.getContext('2d');
+const tTex=new THREE.CanvasTexture(tCv);tTex.colorSpace=THREE.SRGBColorSpace;tTex.anisotropy=8;
+const TMSG={idle:['입장 대기','한 분씩 천천히 걸어 들어오세요'],scan:['검사 중','멈추지 말고 그대로 통과하세요'],pass:['통과','이상 없음 · 입장하세요'],alert:['확인 필요','감독관이 안내합니다 · 잠시 대기']};
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function drawTablet(){
+  const S=STATES[state],W=1024,H=760,c=tc;c.setTransform(1,0,0,1,0,0);
+  const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0c1b33');g.addColorStop(1,'#050b16');c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.textBaseline='alphabetic';c.textAlign='left';
+  c.fillStyle='#eef5ff';c.font='600 40px '+FONT;c.fillText('EXAM SHIELD',48,76);
+  c.fillStyle='#7e93b3';c.font='400 26px '+FONT;c.fillText('관리자 패널 · LANE 01',48,114);
+  c.textAlign='right';c.fillStyle='#5f7898';c.font='400 24px '+FONT;c.fillText('EXAM HALL 03 · 09:00',W-48,76);
+  c.fillStyle=S.c;c.beginPath();c.arc(W-62,104,9,0,7);c.fill();
+  // 상태 카드
+  rr(c,48,146,W-96,210,28);c.fillStyle=S.c+'26';c.fill();c.strokeStyle=S.c+'99';c.lineWidth=3;c.stroke();
+  c.textAlign='left';c.fillStyle=S.c;c.font='700 84px '+FONT;c.fillText(TMSG[state][0],84,252);
+  c.fillStyle='#d6e5f8';c.font='400 32px '+FONT;c.fillText(TMSG[state][1],86,314);
+  // 집계
+  const cn=[['검사',sim.total],['통과',sim.pass],['확인 필요',sim.alert]],cw=(W-96-40)/3;
+  cn.forEach(([k,v],i)=>{const x=48+i*(cw+20);rr(c,x,384,cw,130,22);c.fillStyle='rgba(255,255,255,.07)';c.fill();
+    c.fillStyle='#8fa3c2';c.font='400 26px '+FONT;c.textAlign='left';c.fillText(k,x+26,428);
+    c.fillStyle=i===2&&v?'#ff6b6d':'#fff';c.font='700 56px '+FONT;c.fillText(String(v),x+26,490)});
+  // 조작 버튼
+  const bt=['확인 완료','재검사','호출'],bw=(W-96-40)/3,on=state==='alert';
+  bt.forEach((k,i)=>{const x=48+i*(bw+20),hi=on&&i<2;rr(c,x,548,bw,110,26);
+    c.fillStyle=hi?(i===0?'#1f8bff':'#2b3b55'):'rgba(255,255,255,.08)';c.fill();
+    c.fillStyle=hi?'#fff':'#6f84a4';c.font='600 36px '+FONT;c.textAlign='center';c.fillText(k,x+bw/2,615)});
+  c.textAlign='center';c.fillStyle='#5f7898';c.font='400 22px '+FONT;c.fillText('감독관 터치 조작 · 수험생도 결과 확인 가능 (개념 연출)',W/2,716);
+  tTex.needsUpdate=true;
+}
 function drawDisplay(){
   const S=STATES[state],W=1024,H=224;dc.setTransform(1.5,0,0,1.5,0,0);
   const g=dc.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0b1a33');g.addColorStop(1,'#050b16');dc.fillStyle=g;dc.fillRect(0,0,W,H);
@@ -469,8 +500,8 @@ function drawDisplay(){
   dc.textAlign='right';dc.fillStyle='#5f7898';dc.font='400 19px '+FONT;dc.fillText('EXAM HALL 03 · 09:00',W-56,36);
   dTex.needsUpdate=true;
 }
-drawDisplay();
-if(document.fonts){document.fonts.load('600 40px "Noto Sans KR"').then(drawDisplay).catch(()=>{});document.fonts.ready.then(drawDisplay);}
+drawDisplay();drawTablet();
+if(document.fonts){document.fonts.load('600 40px "Noto Sans KR"').then(drawDisplay).catch(()=>{});document.fonts.ready.then(()=>{drawDisplay();drawTablet()});}
 
 /* ───────── 게이트 지오메트리 ───────── */
 function roundedShape(pts,r){
@@ -596,7 +627,13 @@ for(const s of [1,-1]){
   disp.add(rbox(.52,.13,.022,.01,M.dark,0,2.065,.226));
   disp.add(mesh(new THREE.PlaneGeometry(.485,.106),new THREE.MeshBasicMaterial({map:dTex,toneMapped:false}),0,2.065,.2375));
   disp.add(mesh(new THREE.PlaneGeometry(.485,.106),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.07,roughness:.02,metalness:0,clearcoat:1,envMapIntensity:2.6,depthWrite:false}),0,2.065,.2395));
-  reg(disp,[0,.04,.75],['관리자용 터치 디스플레이',V(0,2.065,.23)]);
+  reg(disp,[0,.04,.75],['상태 표시 디스플레이',V(0,2.065,.23)]);
+  const tab=new THREE.Group();
+  tab.add(rbox(.27,.205,.02,.012,M.dark,.675,1.22,.2615));
+  tab.add(mesh(new THREE.PlaneGeometry(.245,.18),new THREE.MeshBasicMaterial({map:tTex,toneMapped:false}),.675,1.22,.2722));
+  tab.add(mesh(new THREE.PlaneGeometry(.245,.18),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.07,roughness:.02,metalness:0,clearcoat:1,envMapIntensity:2.6,depthWrite:false}),.675,1.22,.2735));
+  reg(tab,[.14,0,.95],['관리자 태블릿 · 터치 조작',V(.675,1.22,.27)]);
+
 }
 gate.traverse(o=>{if(o.isMesh){const m=o.material;const glassy=!Array.isArray(m)&&m.transparent;o.castShadow=!glassy;o.receiveShadow=true}});
 
@@ -680,7 +717,7 @@ $('snd').addEventListener('click',()=>{
   soundOn=!soundOn;$('snd').textContent=soundOn?'소리 켬':'소리 끔';if(soundOn)tone(740,.12,'sine',.05);
 });
 function setState(s){
-  if(state===s)return;state=s;drawDisplay();sfx(s);
+  if(state===s)return;state=s;drawDisplay();drawTablet();sfx(s);
   dState.textContent=STATES[s].ko;dState.dataset.s=s;
   ledTarget.set(STATES[s].c);
   sheet.material.color.set(s==='alert'?0xff4d4f:s==='pass'?0x3ddc97:0x1fb6ff);
@@ -793,11 +830,9 @@ vBtns.forEach(b=>b.addEventListener('click',()=>{
 }));
 
 /* ───────── composer (피사계 심도 + 블룸) ───────── */
-const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4});
+const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:2});
 const composer=new EffectComposer(renderer,rt);
 composer.addPass(new RenderPass(scene,camera));
-const bokeh=new BokehPass(scene,camera,{focus:7,aperture:.0007,maxblur:.007});
-composer.addPass(bokeh);
 const bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.32,.5,1.05);
 composer.addPass(bloom);composer.addPass(new OutputPass());
 let offX=0;
@@ -806,6 +841,15 @@ function applyOffset(){
   const CL=location.search.includes('clean');const tx=CL?0:w>833?-w*(sS>3.5?.12:.22):0,ty=CL?0:w>833?-h*.04:h*(sS>3.5?.1:.2);
   offX+=(tx-offX)*.12;
   camera.setViewOffset(w,h,offX,w>833?ty:ty,w,h);camera.updateProjectionMatrix();
+}
+let _ft=performance.now(),_acc=0,_n=0;
+function adaptRes(){
+  const now=performance.now(),d=now-_ft;_ft=now;
+  if(d>250)return;_acc+=d;_n++;
+  if(_n>=30){const avg=_acc/_n;_acc=0;_n=0;
+    let np=PR;
+    if(avg>26)np=Math.max(.6,PR-.2);else if(avg<15&&PR<Math.min(devicePixelRatio,1.25))np=Math.min(Math.min(devicePixelRatio,1.25),PR+.1);
+    if(np!==PR){PR=np;renderer.setPixelRatio(PR);resize()}}
 }
 function resize(){
   const w=innerWidth,h=innerHeight;
@@ -846,8 +890,6 @@ function frame(){
   if(ovW>.001&&ov0){yaw=lerp(yaw,ov0.yaw,ovW);d=lerp(d,ov0.d,ovW);cy=lerp(cy,ov0.y,ovW);ty=lerp(ty,ov0.ty,ovW)}
   viewsEl.classList.toggle('show',sS<.9);
   camera.position.set(Math.sin(yaw)*d,cy,Math.cos(yaw)*d);camera.lookAt(0,ty,0);
-  bokeh.uniforms.focus.value=Math.hypot(camera.position.x,camera.position.y-ty,camera.position.z);
-  bokeh.uniforms.aperture.value=.0007*(1-dimCur*.8);
   dashEl.classList.toggle('on',sS>3.55);
   if(sS>3.7&&!sim.started){sim.started=true;startSim('normal')}
   stepSim(dt);
@@ -883,6 +925,7 @@ function frame(){
   }
   applyOffset();
   composer.render();
+  adaptRes();
   if(first){first=false;const L=$('loader');L.style.opacity=0;setTimeout(()=>L.remove(),700)}
   requestAnimationFrame(frame);
 }
